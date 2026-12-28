@@ -1,0 +1,210 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidLanguage(lang) {
+      return lang in ['ENGLISH', 'MALAYALAM', 'MANGLISH'];
+    }
+
+    function isValidFaqLanguage(lang) {
+      return lang in ['ALL', 'ENGLISH', 'MALAYALAM', 'MANGLISH'];
+    }
+
+    function isValidSender(sender) {
+      return sender in ['USER', 'AI', 'HUMAN_AGENT'];
+    }
+
+    function isValidTicketStatus(status) {
+      return status in ['OPEN', 'IN_PROGRESS', 'RESOLVED'];
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- Entity Validators ---
+    function isValidBusinessProfile(data) {
+      return data.businessName is string && data.businessName.size() >= 1 && data.businessName.size() <= 100 &&
+             (!('tagline' in data) || (data.tagline is string && data.tagline.size() <= 240)) &&
+             (!('supportPhone' in data) || (data.supportPhone is string && data.supportPhone.size() <= 40)) &&
+             (!('supportEmail' in data) || (data.supportEmail is string && data.supportEmail.size() <= 120)) &&
+             isValidLanguage(data.defaultLanguage) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidProduct(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.price is number && data.price >= 0 && data.price <= 100000000 &&
+             data.currency is string && data.currency.size() >= 1 && data.currency.size() <= 10 &&
+             (!('category' in data) || (data.category is string && data.category.size() <= 60)) &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 600)) &&
+             data.available is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidFaqItem(data) {
+      return data.question is string && data.question.size() >= 1 && data.question.size() <= 300 &&
+             data.answer is string && data.answer.size() >= 1 && data.answer.size() <= 1200 &&
+             isValidFaqLanguage(data.language) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidConversation(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.lastMessage is string && data.lastMessage.size() <= 300 &&
+             isValidLanguage(data.language) &&
+             data.messageCount is int && data.messageCount >= 0 && data.messageCount <= 10000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidChatMessage(data) {
+      return isValidSender(data.sender) &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 4000 &&
+             isValidLanguage(data.language) &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidSupportTicket(data) {
+      return data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 120 &&
+             data.message is string && data.message.size() >= 1 && data.message.size() <= 1500 &&
+             data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100 &&
+             data.contactInfo is string && data.contactInfo.size() >= 1 && data.contactInfo.size() <= 120 &&
+             isValidLanguage(data.preferredLanguage) &&
+             isValidTicketStatus(data.status) &&
+             (!('conversationId' in data) || (data.conversationId is string && data.conversationId.size() <= 128)) &&
+             (!('agentNote' in data) || (data.agentNote is string && data.agentNote.size() <= 500)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // --- User-Scoped Business Settings ---
+    match /users/{userId}/settings/{settingId} {
+      allow get: if isOwner(userId) && settingId == 'business';
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       settingId == 'business' &&
+                       incoming().keys().hasAll(['businessName', 'defaultLanguage', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['businessName', 'tagline', 'supportPhone', 'supportEmail', 'defaultLanguage', 'createdAt', 'updatedAt']) &&
+                       isValidBusinessProfile(incoming());
+      allow update: if isOwner(userId) &&
+                       settingId == 'business' &&
+                       isValidBusinessProfile(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['businessName', 'tagline', 'supportPhone', 'supportEmail', 'defaultLanguage', 'updatedAt']);
+      allow delete: if isOwner(userId) && settingId == 'business';
+    }
+
+    // --- Products & Pricing Catalog ---
+    match /users/{userId}/products/{productId} {
+      allow get: if isOwner(userId) && isValidId(productId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(productId) &&
+                       incoming().keys().hasAll(['name', 'price', 'currency', 'available', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['name', 'price', 'currency', 'category', 'description', 'available', 'createdAt', 'updatedAt']) &&
+                       isValidProduct(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(productId) &&
+                       isValidProduct(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'price', 'currency', 'category', 'description', 'available', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(productId);
+    }
+
+    // --- FAQ Knowledge Base ---
+    match /users/{userId}/faqs/{faqId} {
+      allow get: if isOwner(userId) && isValidId(faqId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(faqId) &&
+                       incoming().keys().hasAll(['question', 'answer', 'language', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['question', 'answer', 'language', 'createdAt', 'updatedAt']) &&
+                       isValidFaqItem(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(faqId) &&
+                       isValidFaqItem(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['question', 'answer', 'language', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(faqId);
+    }
+
+    // --- Chat Conversations & Messages ---
+    match /users/{userId}/conversations/{conversationId} {
+      allow get: if isOwner(userId) && isValidId(conversationId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(conversationId) &&
+                       incoming().keys().hasAll(['title', 'lastMessage', 'language', 'messageCount', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'lastMessage', 'language', 'messageCount', 'createdAt', 'updatedAt']) &&
+                       isValidConversation(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(conversationId) &&
+                       isValidConversation(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'lastMessage', 'language', 'messageCount', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(conversationId);
+
+      match /messages/{messageId} {
+        allow get: if isOwner(userId) && isValidId(conversationId) && isValidId(messageId);
+        allow list: if isOwner(userId) && isValidId(conversationId);
+        allow create: if isOwner(userId) &&
+                         isValidId(conversationId) &&
+                         isValidId(messageId) &&
+                         incoming().keys().hasAll(['sender', 'text', 'language', 'createdAt']) &&
+                         incoming().keys().hasOnly(['sender', 'text', 'language', 'createdAt']) &&
+                         isValidChatMessage(incoming());
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(conversationId) && isValidId(messageId);
+      }
+    }
+
+    // --- Human Support Tickets (RESOLVED is terminal) ---
+    match /users/{userId}/supportTickets/{ticketId} {
+      allow get: if isOwner(userId) && isValidId(ticketId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(ticketId) &&
+                       incoming().keys().hasAll(['subject', 'message', 'customerName', 'contactInfo', 'preferredLanguage', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['subject', 'message', 'customerName', 'contactInfo', 'preferredLanguage', 'status', 'conversationId', 'agentNote', 'createdAt', 'updatedAt']) &&
+                       incoming().status == 'OPEN' &&
+                       isValidSupportTicket(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(ticketId) &&
+                       existing().status != 'RESOLVED' &&
+                       isValidSupportTicket(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'agentNote', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(ticketId);
+    }
+  }
+}

@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">Nex AI</string>
+    <string name="tagline">Smart AI support in Malayalam, Manglish &amp; English</string>
+    <string name="sign_in_google">Continue with Google</string>
+    <string name="sign_out">Sign Out</string>
+    <string name="nav_chat">Chat</string>
+    <string name="nav_history">History</string>
+    <string name="nav_support">Support</string>
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="human_support">Human Support</string>
+    <string name="new_chat">New Chat</string>
+    <string name="send_message">Send message</string>
+    <string name="message_placeholder">Ask in English, Manglish or മലയാളം…</string>
+    <string name="owner_dashboard">Owner Dashboard</string>
+    <string name="add_product">Add Product</string>
+    <string name="add_faq">Add FAQ</string>
+    <string name="business_settings">Business Settings</string>
+</resources>

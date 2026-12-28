@@ -1,0 +1,118 @@
+{
+  "entities": {
+    "BusinessProfile": {
+      "title": "BusinessProfile",
+      "description": "Business owner configuration and support details used to personalize Nex AI.",
+      "type": "object",
+      "properties": {
+        "businessName": { "type": "string", "description": "Display name of the business (1-100 chars)." },
+        "tagline": { "type": "string", "description": "Short greeting or business tagline (0-240 chars)." },
+        "supportPhone": { "type": "string", "description": "Contact phone number for human escalation (0-40 chars)." },
+        "supportEmail": { "type": "string", "description": "Contact email for human escalation (0-120 chars)." },
+        "defaultLanguage": { "type": "string", "enum": ["ENGLISH", "MALAYALAM", "MANGLISH"], "description": "Preferred default language for customer support." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["businessName", "defaultLanguage", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "A product or service item with price managed by the business owner.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Product name (1-120 chars)." },
+        "price": { "type": "number", "description": "Unit price (>= 0)." },
+        "currency": { "type": "string", "description": "Currency symbol or code such as INR or USD (1-10 chars)." },
+        "category": { "type": "string", "description": "Product category (0-60 chars)." },
+        "description": { "type": "string", "description": "Short description used by Nex AI (0-600 chars)." },
+        "available": { "type": "boolean", "description": "Whether the product is currently in stock." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["name", "price", "currency", "available", "createdAt", "updatedAt"]
+    },
+    "FaqItem": {
+      "title": "FaqItem",
+      "description": "Frequently asked question and answer pair referenced by Nex AI.",
+      "type": "object",
+      "properties": {
+        "question": { "type": "string", "description": "Customer question (1-300 chars)." },
+        "answer": { "type": "string", "description": "Business owner answer (1-1200 chars)." },
+        "language": { "type": "string", "enum": ["ALL", "ENGLISH", "MALAYALAM", "MANGLISH"], "description": "Primary language of this FAQ." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["question", "answer", "language", "createdAt", "updatedAt"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "Metadata for a customer support chat session.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Summary title of the chat (1-120 chars)." },
+        "lastMessage": { "type": "string", "description": "Preview of the most recent message (0-300 chars)." },
+        "language": { "type": "string", "enum": ["ENGLISH", "MALAYALAM", "MANGLISH"], "description": "Active language for the conversation." },
+        "messageCount": { "type": "integer", "description": "Number of messages in this conversation (>= 0)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last activity timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["title", "lastMessage", "language", "messageCount", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Individual message inside a conversation subcollection.",
+      "type": "object",
+      "properties": {
+        "sender": { "type": "string", "enum": ["USER", "AI", "HUMAN_AGENT"], "description": "Sender role." },
+        "text": { "type": "string", "description": "Message body (1-4000 chars)." },
+        "language": { "type": "string", "enum": ["ENGLISH", "MALAYALAM", "MANGLISH"], "description": "Language of the message." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Message timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["sender", "text", "language", "createdAt"]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "Human support escalation request submitted by a customer.",
+      "type": "object",
+      "properties": {
+        "subject": { "type": "string", "description": "Ticket subject (1-120 chars)." },
+        "message": { "type": "string", "description": "Issue description (1-1500 chars)." },
+        "customerName": { "type": "string", "description": "Name of customer requesting support (1-100 chars)." },
+        "contactInfo": { "type": "string", "description": "Phone number or email for callback (1-120 chars)." },
+        "preferredLanguage": { "type": "string", "enum": ["ENGLISH", "MALAYALAM", "MANGLISH"], "description": "Preferred language for human agent reply." },
+        "status": { "type": "string", "enum": ["OPEN", "IN_PROGRESS", "RESOLVED"], "description": "Ticket workflow status. RESOLVED is terminal." },
+        "conversationId": { "type": "string", "description": "Optional linked chat conversation ID (0-128 chars)." },
+        "agentNote": { "type": "string", "description": "Optional resolution note from business owner (0-500 chars)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["subject", "message", "customerName", "contactInfo", "preferredLanguage", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/BusinessProfile" },
+      "description": "User-owned business profile settings document (business)."
+    },
+    "/users/{userId}/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Business owner product and pricing catalog."
+    },
+    "/users/{userId}/faqs/{faqId}": {
+      "schema": { "$ref": "#/entities/FaqItem" },
+      "description": "Business owner FAQ knowledge base."
+    },
+    "/users/{userId}/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "Customer support chat session history."
+    },
+    "/users/{userId}/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Ordered messages belonging to a chat conversation."
+    },
+    "/users/{userId}/supportTickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/SupportTicket" },
+      "description": "Human support escalation requests."
+    }
+  }
+}

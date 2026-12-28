@@ -1,0 +1,8 @@
+{
+  "name": "Remix Nex AI",
+  "description": "Multilingual AI customer support app supporting Malayalam, Manglish, and English with product/FAQ management, chat history, and human support escalation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
